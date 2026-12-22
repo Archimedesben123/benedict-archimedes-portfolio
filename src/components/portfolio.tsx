@@ -1,5 +1,4 @@
 "use client";
-import { supabase } from "@/lib/supabase";
 import Image from "next/image";
 import type { ReactNode } from "react";
 import { FormEvent, useState } from "react";
@@ -189,20 +188,26 @@ function Contact() {
     setIsSubmitting(true);
     setStatus("Sending your message...");
 
-    const { error } = await supabase
-      .from("messages")
-      .insert([{ name, email, message }]);
+    try {
+      const response = await fetch("/api/messages", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, email, message }),
+      });
+      const result = await response.json();
 
-    setIsSubmitting(false);
+      if (!response.ok) {
+        setStatus(result.error || "Sorry, your message could not be sent. Please try again.");
+        return;
+      }
 
-    if (error) {
-      console.error("Supabase error:", error.message);
-      setStatus("Sorry, your message could not be sent. Please try again.");
-      return;
+      setStatus("Your message has been sent successfully!");
+      form.reset();
+    } catch {
+      setStatus("Could not reach the message service. Please try again later.");
+    } finally {
+      setIsSubmitting(false);
     }
-
-    setStatus("Your message has been sent successfully!");
-    form.reset();
   }
 
   return (
