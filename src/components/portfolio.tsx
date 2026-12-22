@@ -1,5 +1,5 @@
 "use client";
-
+import { supabase } from "@/lib/supabase";
 import Image from "next/image";
 import type { ReactNode } from "react";
 import { FormEvent, useState } from "react";
@@ -166,30 +166,124 @@ function Education() {
   );
 }
 
+
 function Contact() {
   const [status, setStatus] = useState("");
-  const [isValid, setIsValid] = useState(true);
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
     const form = event.currentTarget;
-    if (!form.reportValidity()) { setIsValid(false); setStatus(""); return; }
-    setIsValid(true);
-    setStatus("Your details are valid. Message delivery isn’t connected yet, so nothing has been sent.");
+
+    if (!form.reportValidity()) {
+      return;
+    }
+
+    const formData = new FormData(form);
+
+    const name = String(formData.get("name") || "").trim();
+    const email = String(formData.get("email") || "").trim();
+    const message = String(formData.get("message") || "").trim();
+
+    setIsSubmitting(true);
+    setStatus("Sending your message...");
+
+    const { error } = await supabase
+      .from("messages")
+      .insert([{ name, email, message }]);
+
+    setIsSubmitting(false);
+
+    if (error) {
+      console.error("Supabase error:", error.message);
+      setStatus("Sorry, your message could not be sent. Please try again.");
+      return;
+    }
+
+    setStatus("Your message has been sent successfully!");
+    form.reset();
   }
+
   return (
     <section className="contact-section section-wrap" id="contact">
-      <div className="contact-panel"><div className="contact-copy"><p className="eyebrow"><span />LET’S CONNECT</p><h2>Have an idea?<br /><span className="gradient-text">Let’s talk.</span></h2><p>I’m always glad to connect with people who care about building useful things and learning along the way.</p><a href="mailto:" className="email-link">Email details coming soon <Arrow diagonal /></a><div className="contact-decoration">✳</div></div>
-        <form className="contact-form" onSubmit={handleSubmit} noValidate={!isValid}>
-          <label htmlFor="name">adutwumofosu2@gmail.com</label><input id="name" name="name" type="text" placeholder="What should I call you?" autoComplete="name" required minLength={2} onChange={() => { setStatus(""); setIsValid(true); }} />
-          <label htmlFor="email">Email address</label><input id="email" name="email" type="email" placeholder="you@example.com" autoComplete="email" required onChange={() => { setStatus(""); setIsValid(true); }} />
-          <label htmlFor="message">Your message</label><textarea id="message" name="message" rows={4} placeholder="Tell me a little about it…" required minLength={10} onChange={() => { setStatus(""); setIsValid(true); }} />
-          <button className="button button-primary form-submit" type="submit">Review message <Arrow diagonal /></button>
-          <p className="form-note" aria-live="polite">{status || "Frontend demo only — message delivery will be available after a backend is connected."}</p>
+      <div className="contact-panel">
+        <div className="contact-copy">
+          <p className="eyebrow">
+            <span />LET’S CONNECT
+          </p>
+
+          <h2>
+            Have an idea?
+            <br />
+            <span className="gradient-text">Let’s talk.</span>
+          </h2>
+
+          <p>
+            I’m always glad to connect with people who care about
+            building useful things and learning along the way.
+          </p>
+
+          <a href="mailto:adutwumofosu2@gmail.com" className="email-link">
+            Email me <Arrow diagonal />
+          </a>
+
+          <div className="contact-decoration">✳</div>
+        </div>
+
+        <form className="contact-form" onSubmit={handleSubmit}>
+          <label htmlFor="name">Your name</label>
+          <input
+            id="name"
+            name="name"
+            type="text"
+            placeholder="What should I call you?"
+            autoComplete="name"
+            required
+            minLength={2}
+            maxLength={100}
+          />
+
+          <label htmlFor="email">Email address</label>
+          <input
+            id="email"
+            name="email"
+            type="email"
+            placeholder="you@example.com"
+            autoComplete="email"
+            required
+            maxLength={254}
+          />
+
+          <label htmlFor="message">Your message</label>
+          <textarea
+            id="message"
+            name="message"
+            rows={4}
+            placeholder="Tell me a little about it…"
+            required
+            minLength={10}
+            maxLength={5000}
+          />
+
+          <button
+            className="button button-primary form-submit"
+            type="submit"
+            disabled={isSubmitting}
+          >
+            {isSubmitting ? "Sending..." : "Send message"}
+            <Arrow diagonal />
+          </button>
+
+          <p className="form-note" aria-live="polite">
+            {status || "I'd love to hear from you. Send me a message!"}
+          </p>
         </form>
       </div>
     </section>
   );
 }
+
 
 function Footer() {
   return <footer className="site-footer section-wrap"><a className="brand" href="#home"><span className="brand-mark">AB<span>.</span></span><span className="brand-name">Benedict Archimedes</span></a><p>Thoughtfully built, one line at a time.</p><div className="footer-links"><span>GitHub <small>Profile link coming soon</small></span><span>LinkedIn <small>Profile link coming soon</small></span></div><span className="copyright">© Adu-Twum Benedict</span></footer>;
